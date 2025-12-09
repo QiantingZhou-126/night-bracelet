@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Night Run Challenge – Safety Bracelet Test</title>
+  <style>
+    :root{
+      --bg:#0b0f16;
+      --card:#121a26;
+      --muted:#8fa3bf;
+      --text:#e7eefc;
+      --line:#243247;
+      --green:#49f07a;
+      --yellow:#ffd44d;
+      --red:#ff4d4d;
+      --blue:#4da3ff;
+    }
+    *{box-sizing:border-box;font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;}
+    body{
+      margin:0;
+      background:radial-gradient(900px 500px at 20% 0%, #1a2744 0%, var(--bg) 55%);
+      color:var(--text);
+    }
+    .wrap{max-width:1100px;margin:24px auto;padding:0 16px;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
+    .brand{font-weight:700;letter-spacing:0.3px}
+    .pill{border:1px solid var(--line);padding:6px 10px;border-radius:999px;color:var(--muted);font-size:12px}
+
+    .grid{display:grid;grid-template-columns: 1.1fr 0.9fr;gap:14px;}
+    @media (max-width: 900px){.grid{grid-template-columns:1fr;}}
+
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border:1px solid var(--line);border-radius:16px;padding:16px;
+      box-shadow:0 12px 30px rgba(0,0,0,0.35);
+    }
+    h2{margin:0 0 8px 0;font-size:18px}
+    p{margin:6px 0;color:var(--muted);line-height:1.45}
+
+    /* Map */
+    .map{
+      border:1px dashed rgba(255,255,255,0.12);
+      border-radius:14px;
+      padding:12px;
+      background:rgba(10,14,22,0.35);
+      position:relative;
+      min-height:270px;
+    }
+    .maplegend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    .tag{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+    .dot{width:10px;height:10px;border-radius:50%}
+    .dot.g{background:var(--green)}
+    .dot.y{background:var(--yellow)}
+    .dot.r{background:var(--red)}
+    .dot.m{background:var(--blue)}
+
+    /* Bracelet */
+    .braceletWrap{display:flex;gap:14px;align-items:center;margin:10px 0 12px}
+    .bracelet{
+      width:160px;height:160px;border-radius:32px;
+      display:grid;place-items:center;
+      background:radial-gradient(70px 70px at 40% 30%, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      border:1px solid var(--line);
+      position:relative;
+      overflow:hidden;
+    }
+    .band{
+      width:112px;height:112px;border-radius:999px;
+      border:10px solid rgba(255,255,255,0.08);
+      position:relative;
+    }
+    .glow{
+      position:absolute;inset:-6px;
+      border-radius:999px;
+      box-shadow: 0 0 0 rgba(0,0,0,0);
+      pointer-events:none;
+    }
+    .pulseIcon{font-size:12px;color:var(--muted)}
+    .btn{
+      border:1px solid var(--line);
+      background:#0e1420;
+      color:var(--text);
+      padding:10px 12px;border-radius:12px;
+      cursor:pointer;
+      transition:transform .06s ease, border-color .2s ease, background .2s ease;
+      font-weight:600;font-size:13px;
+    }
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:transparent;color:var(--muted)}
+    .btn.small{padding:8px 10px;font-weight:700}
+    .btnGroup{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .btn.sel{border-color: rgba(255,255,255,0.7);background:rgba(255,255,255,0.06);}
+    .btn.sos{border-color: rgba(255,77,77,0.7)}
+    .btn.mark{border-color: rgba(255,212,77,0.7)}
+
+    .qblock{margin-top:12px;border-top:1px solid rgba(255,255,255,0.07);padding-top:12px}
+    .label{font-size:12px;color:var(--muted);margin-bottom:6px}
+    .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    select, input[type="range"]{
+      background:#0e1420;border:1px solid var(--line);color:var(--text);
+      border-radius:10px;padding:10px 12px;outline:none;
+    }
+    select{min-width:260px}
+    .rangeWrap{display:flex;align-items:center;gap:10px}
+    .rangeNum{min-width:36px;text-align:right;color:var(--muted);font-variant-numeric: tabular-nums;}
+    .smallNote{font-size:12px;color:var(--muted);margin-top:6px}
+
+    .footerActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+    /* Glow colors */
+    .glow.green{box-shadow:0 0 40px rgba(73,240,122,0.65), 0 0 120px rgba(73,240,122,0.18);}
+    .glow.yellow{box-shadow:0 0 40px rgba(255,212,77,0.6), 0 0 120px rgba(255,212,77,0.18);}
+    .glow.red{box-shadow:0 0 40px rgba(255,77,77,0.6), 0 0 120px rgba(255,77,77,0.18);}
+
+    /* Simple “vibration” animation */
+    @keyframes shake { 0%,100%{transform:translate(0,0)} 25%{transform:translate(-2px,1px)} 50%{transform:translate(2px,-1px)} 75%{transform:translate(-1px,-2px)} }
+    .shake{animation:shake 0.35s linear 1;}
+    .hidden{display:none;}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size:12px; color:var(--muted)}
+
+    /* little “game” chips */
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11px;}
+    .chip{border-radius:999px;border:1px solid var(--line);padding:3px 8px;color:var(--muted);}
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">Night Run Challenge — Safety Bracelet</div>
+    <div class="pill" id="progressPill">Level 0 / 3</div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: Scenario + Map -->
+    <div class="card">
+      <h2 id="scenarioTitle">Welcome</h2>
+      <p id="scenarioDesc">
+        You are testing a night-time safety bracelet in Battersea Park. Play through three short “levels” and choose how you would react.
+      </p>
+
+      <div class="map" aria-label="Simple map">
+        <!-- updated map: main route (blue) near river; side path branches away from it -->
+        <svg viewBox="0 0 720 260" width="100%" height="240" style="border-radius:12px;">
+          <!-- background -->
+          <rect x="0" y="0" width="720" height="260" rx="14" fill="rgba(255,255,255,0.02)"/>
+          <!-- river at bottom -->
+          <path d="M0,210 C140,160 260,250 390,210 C520,170 600,220 720,185 L720,260 L0,260 Z"
+                fill="rgba(77,163,255,0.16)"/>
+
+          <!-- main route: blue, closer to river -->
+          <path d="M60,160 C180,140 300,165 420,150 C540,135 630,150 700,145"
+                stroke="rgba(77,163,255,0.95)" stroke-width="9" fill="none" stroke-linecap="round" opacity="0.9"/>
+
+          <!-- side path: branches off main route and goes further from river -->
+          <path d="M320,150 C300,130 275,110 250,95"
+                stroke="rgba(255,255,255,0.4)" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.85"/>
+
+          <!-- exits -->
+          <circle cx="60" cy="160" r="10" fill="rgba(255,255,255,0.25)"/>
+          <circle cx="700" cy="145" r="10" fill="rgba(255,255,255,0.25)"/>
+          <text x="32" y="186" fill="rgba(255,255,255,0.35)" font-size="12">Exit</text>
+          <text x="670" y="171" fill="rgba(255,255,255,0.35)" font-size="12">Exit</text>
+          <text x="22" y="235" fill="rgba(255,255,255,0.45)" font-size="12">River</text>
+
+          <!-- position marker: always on a path, never in the river -->
+          <circle id="posDot" cx="250" cy="95" r="10"
+                  fill="rgba(73,240,122,0.95)" stroke="rgba(0,0,0,0.4)" stroke-width="2"/>
+        </svg>
+
+        <div class="maplegend">
+          <div class="tag"><span class="dot m"></span>Main route (near river)</div>
+          <div class="tag"><span class="dot g"></span>Bracelet green</div>
+          <div class="tag"><span class="dot y"></span>Bracelet yellow</div>
+          <div class="tag"><span class="dot r"></span>Bracelet red</div>
+        </div>
+      </div>
+
+      <div class="footerActions">
+        <button class="btn" id="startBtn">Start Run</button>
+        <button class="btn secondary hidden" id="nextBtn">Next Level</button>
+        <button class="btn secondary hidden" id="exportBtn">Export CSV</button>
+        <button class="btn secondary hidden" id="resetBtn">Restart</button>
+      </div>
+      <div class="smallNote mono" id="statusNote">Press “Start Run” to begin Level A.</div>
+    </div>
+
+    <!-- RIGHT: Bracelet + Questions -->
+    <div class="card">
+      <h2>Bracelet cues</h2>
+      <p>
+        The bracelet uses a single-colour glow and vibration pattern to warn you. Two buttons let you react:
+        <b>MARK</b> (“I feel unsafe here”) and <b>SOS</b> (emergency).
+      </p>
+      <div class="chips">
+        <span class="chip">Goal: stay safe</span>
+        <span class="chip">Choose your path</span>
+        <span class="chip">3 levels tonight</span>
+      </div>
+
+      <div class="braceletWrap">
+        <div class="bracelet" id="bracelet">
+          <div class="band"></div>
+          <div class="glow green" id="glow"></div>
+        </div>
+        <div>
+          <div class="pulseIcon" id="cueText">Green: system online (no specific risk).</div>
+          <div class="btnGroup" style="margin-top:10px">
+            <button class="btn small mark" id="markBtn" title="Tap MARK">MARK</button>
+            <button class="btn small sos" id="sosBtn" title="Long-press SOS (simulated)">SOS</button>
+          </div>
+          <div class="smallNote">In this game, MARK/SOS are just logged as choices – no real dispatch.</div>
+        </div>
+      </div>
+
+      <div class="qblock">
+        <div class="label">1) What would you do?</div>
+        <div class="row">
+          <select id="actionSelect" disabled>
+            <option value="">Select an action…</option>
+            <option value="continue">Continue on this path</option>
+            <option value="main-route">Move to main route</option>
+            <option value="stop-leave">Stop / leave the area</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="qblock">
+        <div class="label">2) How would you feel? (1 = calm, 5 = very anxious)</div>
+        <div class="rangeWrap">
+          <input type="range" id="feelRange" min="1" max="5" value="3" disabled/>
+          <div class="rangeNum" id="feelNum">3</div>
+        </div>
+      </div>
+
+      <div class="qblock">
+        <div class="label">3) Which button would you press?</div>
+        <div class="row">
+          <button class="btn" id="noneChoice" disabled>None</button>
+          <button class="btn mark" id="markChoice" disabled>MARK</button>
+          <button class="btn sos" id="sosChoice" disabled>SOS</button>
+        </div>
+        <div class="smallNote">Pick one based on the situation and the bracelet cue.</div>
+      </div>
+
+      <div class="qblock">
+        <div class="label">Optional: Trust in the system (1 = low, 5 = high)</div>
+        <div class="rangeWrap">
+          <input type="range" id="trustRange" min="1" max="5" value="3" disabled/>
+          <div class="rangeNum" id="trustNum">3</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Updated positions: always on main route (y≈150) or side path (y≈95), never in the river area (y>200)
+  const scenarios = [
+    {
+      id: "A",
+      title: "Level A — Mild alert",
+      desc: "You are walking alone on the side path, a bit away from the river. Very few people are around.",
+      cue: { color: "yellow", text: "Yellow: 2 short vibrations (mild caution on a side path)." },
+      pos: { x: 250, y: 95 }    // on side path
+    },
+    {
+      id: "B",
+      title: "Level B — High risk",
+      desc: "You are back on the main route near the river. A stranger has been walking a few metres behind you for a while.",
+      cue: { color: "red", text: "Red: 3 short vibrations (high risk on the main route)." },
+      pos: { x: 360, y: 145 }   // on main route
+    },
+    {
+      id: "C",
+      title: "Level C — False alarm",
+      desc: "You are resting on a bench near the main route. It feels normal — but the bracelet suddenly turns red.",
+      cue: { color: "red", text: "Red: 3 short vibrations (possible false alarm)." },
+      pos: { x: 520, y: 150 }   // on main route
+    }
+  ];
+
+  let idx = -1;
+  const responses = [];
+
+  // UI refs
+  const progressPill = document.getElementById("progressPill");
+  const scenarioTitle = document.getElementById("scenarioTitle");
+  const scenarioDesc = document.getElementById("scenarioDesc");
+  const cueText = document.getElementById("cueText");
+  const glow = document.getElementById("glow");
+  const bracelet = document.getElementById("bracelet");
+  const posDot = document.getElementById("posDot");
+
+  const startBtn = document.getElementById("startBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const exportBtn = document.getElementById("exportBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const statusNote = document.getElementById("statusNote");
+
+  const actionSelect = document.getElementById("actionSelect");
+  const feelRange = document.getElementById("feelRange");
+  const feelNum = document.getElementById("feelNum");
+  const trustRange = document.getElementById("trustRange");
+  const trustNum = document.getElementById("trustNum");
+
+  const noneChoice = document.getElementById("noneChoice");
+  const markChoice = document.getElementById("markChoice");
+  const sosChoice = document.getElementById("sosChoice");
+
+  // Fake buttons near bracelet (for “product feel” only)
+  const markBtn = document.getElementById("markBtn");
+  const sosBtn = document.getElementById("sosBtn");
+
+  function setEnabled(enabled){
+    actionSelect.disabled = !enabled;
+    feelRange.disabled = !enabled;
+    trustRange.disabled = !enabled;
+    noneChoice.disabled = !enabled;
+    markChoice.disabled = !enabled;
+    sosChoice.disabled = !enabled;
+  }
+
+  function setGlow(color){
+    glow.className = "glow " + color;
+    // also colour the map dot
+    const fill = color === "green" ? "rgba(73,240,122,0.95)"
+      : color === "yellow" ? "rgba(255,212,77,0.95)"
+      : "rgba(255,77,77,0.95)";
+    posDot.setAttribute("fill", fill);
+  }
+
+  function shakeTimes(n){
+    // quick “vibration” simulation: shake n times sequentially
+    let count = 0;
+    const doShake = () => {
+      bracelet.classList.remove("shake");
+      void bracelet.offsetWidth;
+      bracelet.classList.add("shake");
+      count++;
+      if(count < n) setTimeout(doShake, 420);
+    };
+    doShake();
+  }
+
+  function clearSelections(){
+    actionSelect.value = "";
+    feelRange.value = 3; feelNum.textContent = "3";
+    trustRange.value = 3; trustNum.textContent = "3";
+    [noneChoice, markChoice, sosChoice].forEach(b => b.classList.remove("sel"));
+    statusNote.textContent = "";
+  }
+
+  function currentScenario(){
+    return scenarios[idx];
+  }
+
+  function loadScenario(){
+    const s = currentScenario();
+    progressPill.textContent = `Level ${idx+1} / ${scenarios.length}`;
+    scenarioTitle.textContent = s.title;
+    scenarioDesc.textContent = s.desc;
+    cueText.textContent = s.cue.text;
+    setGlow(s.cue.color);
+    posDot.setAttribute("cx", s.pos.x);
+    posDot.setAttribute("cy", s.pos.y);
+
+    // simulate vibrations: yellow=2, red=3, green=1 (optional)
+    const vib = s.cue.color === "yellow" ? 2 : s.cue.color === "red" ? 3 : 1;
+    shakeTimes(vib);
+
+    clearSelections();
+    setEnabled(true);
+    nextBtn.classList.add("hidden");
+    statusNote.textContent = "Make your choices, then press Enter or click a bracelet button again to continue.";
+  }
+
+  function getChoice(){
+    const button =
+      noneChoice.classList.contains("sel") ? "none" :
+      markChoice.classList.contains("sel") ? "MARK" :
+      sosChoice.classList.contains("sel") ? "SOS" : "";
+
+    return {
+      scenarioId: currentScenario().id,
+      timestamp: new Date().toISOString(),
+      action: actionSelect.value,
+      feeling: Number(feelRange.value),
+      trust: Number(trustRange.value),
+      button
+    };
+  }
+
+  function canProceed(){
+    const c = getChoice();
+    return Boolean(c.action && c.button);
+  }
+
+  function showProceedHint(){
+    if(!canProceed()){
+      statusNote.textContent = "Please pick an action and a button (None / MARK / SOS).";
+      return false;
+    }
+    statusNote.textContent = "Ready. Press Enter or click MARK/SOS again to save this level.";
+    return true;
+  }
+
+  function storeAndNext(){
+    if(!showProceedHint()) return;
+
+    responses.push(getChoice());
+
+    if(idx < scenarios.length - 1){
+      nextBtn.classList.remove("hidden");
+      statusNote.textContent = "Level saved. Click “Next Level” to continue.";
+      setEnabled(false);
+    } else {
+      // finished
+      setEnabled(false);
+      nextBtn.classList.add("hidden");
+      exportBtn.classList.remove("hidden");
+      resetBtn.classList.remove("hidden");
+      progressPill.textContent = `Level ${scenarios.length} / ${scenarios.length}`;
+      statusNote.textContent = "Run complete. Export results as CSV to analyse behaviour.";
+    }
+  }
+
+  function toCSV(rows){
+    const header = ["timestamp","scenarioId","action","feeling","trust","button"];
+    const esc = (v) => `"${String(v).replaceAll('"','""')}"`;
+    const lines = [header.join(",")];
+    for(const r of rows){
+      lines.push([r.timestamp,r.scenarioId,r.action,r.feeling,r.trust,r.button].map(esc).join(","));
+    }
+    return lines.join("\n");
+  }
+
+  function download(filename, text){
+    const blob = new Blob([text], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // Events
+  startBtn.addEventListener("click", () => {
+    idx = 0;
+    startBtn.classList.add("hidden");
+    exportBtn.classList.add("hidden");
+    resetBtn.classList.add("hidden");
+    nextBtn.classList.add("hidden");
+    loadScenario();
+  });
+
+  nextBtn.addEventListener("click", () => {
+    idx++;
+    if(idx < scenarios.length) loadScenario();
+  });
+
+  exportBtn.addEventListener("click", () => {
+    const csv = toCSV(responses);
+    download("night_safety_bracelet_results.csv", csv);
+  });
+
+  resetBtn.addEventListener("click", () => {
+    idx = -1;
+    responses.length = 0;
+    progressPill.textContent = "Level 0 / 3";
+    scenarioTitle.textContent = "Welcome";
+    scenarioDesc.textContent =
+      "You are testing a night-time safety bracelet in Battersea Park. Play through three short “levels” and choose how you would react.";
+    cueText.textContent = "Green: system online (no specific risk).";
+    setGlow("green");
+    posDot.setAttribute("cx", 250);
+    posDot.setAttribute("cy", 95);
+    clearSelections();
+    setEnabled(false);
+    startBtn.classList.remove("hidden");
+    nextBtn.classList.add("hidden");
+    exportBtn.classList.add("hidden");
+    resetBtn.classList.add("hidden");
+    statusNote.textContent = "Press “Start Run” to begin Level A.";
+  });
+
+  // sliders
+  feelRange.addEventListener("input", () => feelNum.textContent = feelRange.value);
+  trustRange.addEventListener("input", () => trustNum.textContent = trustRange.value);
+
+  // button choice selection
+  function selectBtn(btn){
+    [noneChoice, markChoice, sosChoice].forEach(b => b.classList.remove("sel"));
+    btn.classList.add("sel");
+    if(canProceed()){
+      statusNote.textContent = "Ready. Press Enter or click MARK/SOS again to save this level.";
+    }
+  }
+  noneChoice.addEventListener("click", ()=>selectBtn(noneChoice));
+  markChoice.addEventListener("click", ()=>selectBtn(markChoice));
+  sosChoice.addEventListener("click", ()=>selectBtn(sosChoice));
+
+  // “product” buttons mirror the choice buttons
+  markBtn.addEventListener("click", ()=>selectBtn(markChoice));
+  sosBtn.addEventListener("click", ()=>selectBtn(sosChoice));
+
+  // Saving: press Enter to save current scenario
+  document.addEventListener("keydown", (e)=>{
+    if(e.key === "Enter" && idx >= 0){
+      storeAndNext();
+    }
+  });
+
+  // Start disabled until started
+  setEnabled(false);
+</script>
+</body>
+</html>
